@@ -12,8 +12,8 @@ import { setMembershipProduct, setCouponMessage } from "../../../redux/actions/o
 // Coupon redemption on the membership price-summary step. On success it clears
 // the cached membership product, which makes useMembershipProduct re-fetch the
 // price — the coupon then shows in the pricing breakdown (v2Details.discounts).
-// A pay-at-course-end coupon (charge_on) charges nothing now: "Save card"
-// registers a scheduled order and opens the update-card screen for it.
+// A pay-at-course-end coupon (charge_on) charges nothing now: it registers a
+// scheduled order at once, and "Save card" opens the update-card screen for it.
 export default function CouponInput() {
   const { t, i18n } = useTranslation();
   const dispatch = useDispatch();
@@ -21,7 +21,7 @@ export default function CouponInput() {
   const user = useSelector((state) => state.user);
   const currency = useSelector((state) => state.currency);
   const membership = useSelector((state) => state.order.membershipProduct);
-  const couponMessage = useSelector((state) => state.order.couponMessage); // { text, chargeOn }
+  const couponMessage = useSelector((state) => state.order.couponMessage); // { text, orderId }
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -38,10 +38,8 @@ export default function CouponInput() {
     try {
       const result = await redeemCoupon(trimmed);
       const { benefit_end, charge_on } = result.data.data; // inclusive YYYY-MM-DD days from server
-      const chargeOn = charge_on && formatChargeDay(charge_on);
-      dispatch(setCouponMessage(chargeOn
-        ? { text: t("membership.coupon.scheduled", { date: chargeOn }), chargeOn }
-        : { text: t("membership.coupon.applied", { date: formatChargeDay(benefit_end) }) }));
+      if (charge_on) await registerScheduled();
+      else dispatch(setCouponMessage({ text: t("membership.coupon.applied", { date: formatChargeDay(benefit_end) }) }));
       dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
     } catch (e) {
       const code = e?.response?.data?.code;
@@ -52,7 +50,7 @@ export default function CouponInput() {
     setSubmitting(false);
   };
 
-  // Creates (or, being idempotent, returns the open) scheduled order and opens its card screen.
+  // Creates (or, being idempotent, returns the open) scheduled order; "Save card" then opens its card screen.
   const registerScheduled = async (redeemCode) => {
     setSubmitting(true);
     setError("");
@@ -69,9 +67,10 @@ export default function CouponInput() {
         Currency: currency.id?.toUpperCase(),
         Organization: plan?.product?.organization,
         OrderLanguage: i18n.language?.toUpperCase(),
-        Amount: plan?.price[currency.id]?.amount,
+        Amount: plan?.price?.[currency.id]?.amount,
       });
-      history.push(`/pay/membership/payment/update/${result.data.data.ID}`);
+      const { ID, StartingDate } = result.data.data;
+      dispatch(setCouponMessage({ text: t("membership.coupon.scheduled", { date: formatChargeDay(StartingDate) }), orderId: ID }));
     } catch (e) {
       const code = e?.response?.data?.code;
       if (code === "coupon_active_member") {
@@ -111,8 +110,8 @@ export default function CouponInput() {
           {couponMessage.text}
         </Typography>
       )}
-      {couponMessage?.chargeOn && (
-        <Button variant="contained" color="primary" style={{ marginTop: 8 }} onClick={() => registerScheduled()} disabled={submitting}>
+      {couponMessage?.orderId && (
+        <Button variant="contained" color="primary" style={{ marginTop: 8 }} onClick={() => history.push(`/pay/membership/payment/update/${couponMessage.orderId}`)}>
           {t("membership.coupon.save_card")}
         </Button>
       )}

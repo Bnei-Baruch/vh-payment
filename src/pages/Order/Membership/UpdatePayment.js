@@ -127,6 +127,7 @@ export default function UpdatePayment() {
   // A pay-at-course-end order: no amount to edit, the card is saved with a 0.01 hold.
   const scheduled = orderDetails?.Status === "scheduled";
   const chargeDay = scheduled && formatChargeDay(orderDetails.StartingDate);
+  const future = scheduled && new Date(orderDetails.StartingDate) > new Date(); // cancellable, not charged yet
   const cancelled = updateStatus === "cancelled";
   const ok = updateStatus === "success" || cancelled;
 
@@ -347,7 +348,7 @@ export default function UpdatePayment() {
               </span>
             </NotificationContainer>
           ) : null}
-          {!cancelled && (
+          {!cancelled && (!scheduled || future) && (
           <Grid item xs={12}>
             <ElevatedContainer elevation={3}>
               <InfoIcon style={{ color: "#1976d2" }} /> &nbsp;{" "}
@@ -446,7 +447,7 @@ export default function UpdatePayment() {
             </Box>
           </Tooltip>
           )}
-          {scheduled && !cancelled && new Date(orderDetails.StartingDate) > new Date() && (
+          {future && !cancelled && (
             <Grid item xs={12}>
               {confirmCancel ? (
                 <>

@@ -203,7 +203,7 @@ export default function Membership() {
             />
           </Box>
         </Grid>
-      ) : !couponMessage?.chargeOn && ( // pay-at-course-end: "Save card" instead of a purchase
+      ) : !couponMessage?.orderId && ( // pay-at-course-end: "Save card" instead of a purchase
       <Grid container item xs={12} spacing={6}>
         {plans.map((plan, index) => {
           const planContent =
