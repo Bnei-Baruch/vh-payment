@@ -68,10 +68,11 @@ export const updateOrderById = async (id, data) => {
     .catch(handleAxiosError);
 };
 
-export const updateCard = async (data) => {
+// hold: a pay-at-course-end order saves the card with a 0.01 hold instead of a card check.
+export const updateCard = async (data, hold = false) => {
   return await axios
     .post(
-      `${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/transaction/new_token`,
+      `${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/transaction/${hold ? "hold_token" : "new_token"}`,
       data
     )
     .then((response) => response)
@@ -84,6 +85,21 @@ export const cardSuccessfullyUpdated = async (data) => {
       `${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/order/update_token`,
       data
     )
+    .then((response) => response)
+    .catch(handleAxiosError);
+};
+
+// Registers the member for the pay-at-course-end coupon they redeemed (nothing is charged).
+export const createScheduledOrder = async (data) => {
+  return await axios
+    .post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/transaction/scheduled`, data)
+    .then((response) => response)
+    .catch(handleAxiosError);
+};
+
+export const cancelScheduledOrder = async (id) => {
+  return await axios
+    .post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/order/${id}/cancel-scheduled`)
     .then((response) => response)
     .catch(handleAxiosError);
 };

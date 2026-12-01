@@ -1,23 +1,30 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Box, Button, TextField, Typography } from "@material-ui/core";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
+import { useHistory } from "react-router-dom";
 
-import { redeemCoupon } from "../../../services/couponservice";
+import { redeemCoupon, formatChargeDay } from "../../../services/couponservice";
+import { createScheduledOrder } from "../../../services/orderservice";
+import { getProfile } from "../../../services/userservice";
 import { setMembershipProduct, setCouponMessage } from "../../../redux/actions/orderActions";
 
 // Coupon redemption on the membership price-summary step. On success it clears
 // the cached membership product, which makes useMembershipProduct re-fetch the
 // price — the coupon then shows in the pricing breakdown (v2Details.discounts).
+// A pay-at-course-end coupon (charge_on) charges nothing now: "Save card"
+// registers a scheduled order and opens the update-card screen for it.
 export default function CouponInput() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dispatch = useDispatch();
-  const couponMessage = useSelector((state) => state.order.couponMessage);
+  const history = useHistory();
+  const user = useSelector((state) => state.user);
+  const currency = useSelector((state) => state.currency);
+  const membership = useSelector((state) => state.order.membershipProduct);
+  const couponMessage = useSelector((state) => state.order.couponMessage); // { text, chargeOn }
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => () => { dispatch(setCouponMessage(null)); }, [dispatch]);
 
   const onApply = async () => {
     const trimmed = code.trim();
@@ -27,14 +34,47 @@ export default function CouponInput() {
     dispatch(setCouponMessage(null));
     try {
       const result = await redeemCoupon(trimmed);
-      const benefitEnd = result.data.data.benefit_end; // inclusive YYYY-MM-DD from server
-      const [y, m, d] = benefitEnd.split("-");
-      dispatch(setCouponMessage(t("membership.coupon.applied", { date: `${d}-${m}-${y}` })));
+      const { benefit_end, charge_on } = result.data.data; // inclusive YYYY-MM-DD days from server
+      const chargeOn = charge_on && formatChargeDay(charge_on);
+      dispatch(setCouponMessage(chargeOn
+        ? { text: t("membership.coupon.scheduled", { date: chargeOn }), chargeOn }
+        : { text: t("membership.coupon.applied", { date: formatChargeDay(benefit_end) }) }));
       dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
     } catch (e) {
       const code = e?.response?.data?.code;
       setError(code ? t(`membership.coupon.${code}`, { defaultValue: t("membership.coupon.error") }) : t("membership.coupon.error"));
     } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const onSaveCard = async () => {
+    setSubmitting(true);
+    setError("");
+    const { chargeOn } = couponMessage;
+    try {
+      const profileData = await getProfile(user.keycloak.subject);
+      const plan = membership?.plans?.find((x) => x.name === "automatic");
+      const result = await createScheduledOrder({
+        FirstName: user.profile.firstName,
+        LastName: user.profile.lastName,
+        Email: user.profile.email,
+        Phone: profileData?.mobile_number || "",
+        Country: profileData?.country || "",
+        UserKey: user.keycloak.subject,
+        Currency: currency.id?.toUpperCase(),
+        Organization: plan?.product?.organization,
+        OrderLanguage: i18n.language?.toUpperCase(),
+        Amount: plan?.price[currency.id]?.amount,
+      });
+      history.push(`/pay/membership/payment/update/${result.data.data.ID}`);
+    } catch (e) {
+      const code = e?.response?.data?.code;
+      if (code === "coupon_active_member") {
+        dispatch(setCouponMessage({ text: t("membership.coupon.coupon_active_member", { date: chargeOn }) }));
+      } else {
+        setError(code ? t(`membership.coupon.${code}`, { defaultValue: t("membership.coupon.error") }) : t("membership.coupon.error"));
+      }
       setSubmitting(false);
     }
   };
@@ -63,8 +103,13 @@ export default function CouponInput() {
       </Box>
       {couponMessage && (
         <Typography variant="body2" style={{ color: "green", marginTop: 8 }}>
-          {couponMessage}
+          {couponMessage.text}
         </Typography>
+      )}
+      {couponMessage?.chargeOn && (
+        <Button variant="contained" color="primary" style={{ marginTop: 8 }} onClick={onSaveCard} disabled={submitting}>
+          {t("membership.coupon.save_card")}
+        </Button>
       )}
       {error && (
         <Typography variant="body2" style={{ color: "red", marginTop: 8 }}>

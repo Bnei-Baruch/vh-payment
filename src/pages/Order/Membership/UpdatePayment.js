@@ -23,7 +23,9 @@ import {
   updateCard,
   cardSuccessfullyUpdated,
   getCardDetails,
+  cancelScheduledOrder,
 } from "../../../services/orderservice";
+import { formatChargeDay } from "../../../services/couponservice";
 import { useMembershipProduct } from "../../../hooks/useMembershipProduct";
 import Loader from "../../../components/Loader";
 import SomethingWentWrong from "../SomethingWentWrong";
@@ -121,6 +123,10 @@ export default function UpdatePayment() {
     expDate: "****",
   });
   const [cardDetailsPosted, setCardDetailsPosted] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  // A pay-at-course-end order: no amount to edit, the card is saved with a 0.01 hold.
+  const scheduled = orderDetails?.Status === "scheduled";
+  const chargeDay = scheduled && formatChargeDay(orderDetails.StartingDate);
 
   const paramX = useMemo(
     () => new URLSearchParams(window.location.search).get("paramX"),
@@ -165,6 +171,19 @@ export default function UpdatePayment() {
       .catch((err) => {
         setOnPayClicked(false);
         console.error("update payment details", err);
+      });
+  };
+  const cancelRegistration = () => {
+    setOnPayClicked(true);
+    cancelScheduledOrder(orderId)
+      .then(() => setUpdateStatus("cancelled"))
+      .catch((e) => {
+        setUpdateStatus("cancel_failed");
+        console.error(e);
+      })
+      .finally(() => {
+        setOnPayClicked(false);
+        setConfirmCancel(false);
       });
   };
   const backToMembership = () => {
@@ -222,7 +241,8 @@ export default function UpdatePayment() {
           });
         })
         .catch((e) => {
-          setUpdateStatus("fail");
+          const code = e?.response?.data?.code;
+          setUpdateStatus(code === "card_expires_before_charge" ? code : "fail");
           console.error(e);
         });
     }
@@ -268,7 +288,7 @@ export default function UpdatePayment() {
       CancelURL: `${window.APP_CONFIG.VH_BASE_URL}${window.location.pathname}?card_update_is_failed=true`,
       ErrorURL: `${window.APP_CONFIG.VH_BASE_URL}${window.location.pathname}?card_update_is_failed=true`,
     };
-    updateCard(data)
+    updateCard(data, scheduled)
       .then((resp) => {
         window.location.href = resp.data.url;
       })
@@ -304,9 +324,9 @@ export default function UpdatePayment() {
           </Grid>
           {updateStatus ? (
             <NotificationContainer
-              color={updateStatus === "success" ? "#4caf50" : "#f44336"}
+              color={["success", "cancelled"].includes(updateStatus) ? "#4caf50" : "#f44336"}
             >
-              {updateStatus === "success" ? (
+              {["success", "cancelled"].includes(updateStatus) ? (
                 <CheckCircleOutlineIcon />
               ) : (
                 <ErrorOutlineIcon />
@@ -314,9 +334,15 @@ export default function UpdatePayment() {
               &nbsp;{" "}
               <span>
                 {t(
-                  updateStatus === "success"
-                    ? "membership.succesfully_updated_card"
-                    : "membership.failed_to_update_card"
+                  {
+                    success: scheduled
+                      ? "membership.scheduled_card_saved"
+                      : "membership.succesfully_updated_card",
+                    cancelled: "membership.scheduled_cancelled",
+                    cancel_failed: "membership.scheduled_cancel_failed",
+                    card_expires_before_charge: "membership.coupon.card_expires_before_charge",
+                  }[updateStatus] || "membership.failed_to_update_card",
+                  { date: chargeDay }
                 )}
               </span>
             </NotificationContainer>
@@ -324,9 +350,14 @@ export default function UpdatePayment() {
           <Grid item xs={12}>
             <ElevatedContainer elevation={3}>
               <InfoIcon style={{ color: "#1976d2" }} /> &nbsp;{" "}
-              <span>{t("membership.auto_subscription_description")}</span>
+              <span>
+                {scheduled
+                  ? t("membership.scheduled_charge_on", { date: chargeDay })
+                  : t("membership.auto_subscription_description")}
+              </span>
             </ElevatedContainer>
           </Grid>
+          {!scheduled && (
           <Grid container item xs={12} spacing={6}>
             <Grid item xs={12}>
               <FormControl>
@@ -383,6 +414,8 @@ export default function UpdatePayment() {
               </FormControl>
             </Grid>
           </Grid>
+          )}
+          {updateStatus !== "cancelled" && (
           <Tooltip
             arrow
             title={t("membership.update_card")}
@@ -410,6 +443,40 @@ export default function UpdatePayment() {
               </Typography>
             </Box>
           </Tooltip>
+          )}
+          {scheduled && updateStatus !== "cancelled" && (
+            <Grid item xs={12}>
+              {confirmCancel ? (
+                <>
+                  <Typography style={{ fontSize: 18 }}>
+                    {t("membership.scheduled_cancel_text")}
+                  </Typography>
+                  <Button
+                    variant="outlined"
+                    color="primary"
+                    style={{ marginTop: 20 }}
+                    onClick={() => setConfirmCancel(false)}
+                  >
+                    {t("common.cancel")}
+                  </Button>
+                  &nbsp;
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    style={{ marginTop: 20 }}
+                    disabled={payClicked}
+                    onClick={cancelRegistration}
+                  >
+                    {t("membership.scheduled_cancel_confirm")}
+                  </Button>
+                </>
+              ) : (
+                <Button variant="outlined" onClick={() => setConfirmCancel(true)}>
+                  {t("membership.scheduled_cancel")}
+                </Button>
+              )}
+            </Grid>
+          )}
           <Grid
             item
             xs={12}
@@ -426,6 +493,7 @@ export default function UpdatePayment() {
             >
               {t("common.back")}
             </Button>
+            {!scheduled && (
             <Button
               variant="contained"
               color="primary"
@@ -434,6 +502,7 @@ export default function UpdatePayment() {
             >
               {t("common.confirm")}
             </Button>
+            )}
           </Grid>
         </FormContainer>
       </ContentLayout>
