@@ -127,7 +127,8 @@ export default function UpdatePayment() {
   // A pay-at-course-end order: no amount to edit, the card is saved with a 0.01 hold.
   const scheduled = orderDetails?.Status === "scheduled";
   const chargeDay = scheduled && formatChargeDay(orderDetails.StartingDate);
-  const ok = ["success", "cancelled"].includes(updateStatus);
+  const cancelled = updateStatus === "cancelled";
+  const ok = updateStatus === "success" || cancelled;
 
   const paramX = useMemo(
     () => new URLSearchParams(window.location.search).get("paramX"),
@@ -210,7 +211,10 @@ export default function UpdatePayment() {
             .catch((e) => console.error(e));
         }
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        setOrderDetails(false);
+        console.error(err);
+      });
   };
 
   useEffect(() => {
@@ -300,7 +304,8 @@ export default function UpdatePayment() {
 
   // membership==null means the pricing fetch is still in flight (the hook
   // guarantees product-or-error eventually) — only a real error is an error.
-  if (loading || !orderDetails || (!membership && !pricingError)) return <Loader />;
+  if (orderDetails === false) return <SomethingWentWrong isMembership={true} />;
+  if (loading || orderDetails === null || (!membership && !pricingError)) return <Loader />;
   if (!membership)
     return (
       <>
@@ -335,13 +340,14 @@ export default function UpdatePayment() {
                       : "membership.succesfully_updated_card",
                     cancelled: "membership.scheduled_cancelled",
                     cancel_failed: "membership.scheduled_cancel_failed",
-                    card_expires_before_charge: "membership.coupon.card_expires_before_charge",
+                    card_expires_before_charge: "membership.scheduled_card_expires_before_charge",
                   }[updateStatus] || "membership.failed_to_update_card",
                   { date: chargeDay }
                 )}
               </span>
             </NotificationContainer>
           ) : null}
+          {!cancelled && (
           <Grid item xs={12}>
             <ElevatedContainer elevation={3}>
               <InfoIcon style={{ color: "#1976d2" }} /> &nbsp;{" "}
@@ -352,6 +358,7 @@ export default function UpdatePayment() {
               </span>
             </ElevatedContainer>
           </Grid>
+          )}
           {!scheduled && (
           <Grid container item xs={12} spacing={6}>
             <Grid item xs={12}>
@@ -410,7 +417,7 @@ export default function UpdatePayment() {
             </Grid>
           </Grid>
           )}
-          {updateStatus !== "cancelled" && (
+          {!cancelled && (
           <Tooltip
             arrow
             title={t("membership.update_card")}
@@ -439,7 +446,7 @@ export default function UpdatePayment() {
             </Box>
           </Tooltip>
           )}
-          {scheduled && updateStatus !== "cancelled" && new Date(orderDetails.StartingDate) > new Date() && (
+          {scheduled && !cancelled && new Date(orderDetails.StartingDate) > new Date() && (
             <Grid item xs={12}>
               {confirmCancel ? (
                 <>

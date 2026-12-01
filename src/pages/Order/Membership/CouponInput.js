@@ -46,22 +46,16 @@ export default function CouponInput() {
     } catch (e) {
       const code = e?.response?.data?.code;
       // Redeemed earlier but left before saving the card: the open registration takes them back.
-      if (code === "coupon_already_redeemed") await registerScheduled(null, code);
-      else showError(code);
-    } finally {
-      setSubmitting(false);
+      if (code === "coupon_already_redeemed") return registerScheduled(code);
+      showError(code);
     }
-  };
-
-  const onSaveCard = async () => {
-    setSubmitting(true);
-    setError("");
-    await registerScheduled(couponMessage.chargeOn);
     setSubmitting(false);
   };
 
   // Creates (or, being idempotent, returns the open) scheduled order and opens its card screen.
-  const registerScheduled = async (chargeOn, redeemCode) => {
+  const registerScheduled = async (redeemCode) => {
+    setSubmitting(true);
+    setError("");
     try {
       const profileData = await getProfile(user.keycloak.subject);
       const plan = membership?.plans?.find((x) => x.name === "automatic");
@@ -81,12 +75,12 @@ export default function CouponInput() {
     } catch (e) {
       const code = e?.response?.data?.code;
       if (code === "coupon_active_member") {
-        dispatch(setCouponMessage({ text: chargeOn
-          ? t("membership.coupon.coupon_active_member", { date: chargeOn })
-          : t("membership.coupon.coupon_active_member_nodate") }));
+        dispatch(setCouponMessage({ text: t("membership.coupon.coupon_active_member") }));
       } else {
-        showError(code === "no_scheduled_coupon" && redeemCode ? redeemCode : code); // a plain coupon
+        showError(redeemCode || code); // re-entered coupon: keep the original already-redeemed message
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -118,7 +112,7 @@ export default function CouponInput() {
         </Typography>
       )}
       {couponMessage?.chargeOn && (
-        <Button variant="contained" color="primary" style={{ marginTop: 8 }} onClick={onSaveCard} disabled={submitting}>
+        <Button variant="contained" color="primary" style={{ marginTop: 8 }} onClick={() => registerScheduled()} disabled={submitting}>
           {t("membership.coupon.save_card")}
         </Button>
       )}
