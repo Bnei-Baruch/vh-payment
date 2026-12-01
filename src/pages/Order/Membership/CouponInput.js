@@ -43,7 +43,11 @@ export default function CouponInput() {
       // A failed registration keeps its error: the re-fetch would unmount this input.
       if (!charge_on || await registerScheduled()) dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
     } catch (e) {
-      showError(e?.response?.data?.code);
+      const { code, charge_on } = e?.response?.data || {};
+      // Redeemed before but the registration failed: retry it (idempotent).
+      if (code === "coupon_already_redeemed" && charge_on) {
+        if (await registerScheduled()) dispatch(setMembershipProduct(undefined));
+      } else showError(code);
     }
     setSubmitting(false);
   };
@@ -71,7 +75,10 @@ export default function CouponInput() {
       return true;
     } catch (e) {
       const code = e?.response?.data?.code;
-      if (code !== "coupon_active_member") return showError(code);
+      if (code !== "coupon_active_member") {
+        showError(code);
+        return false;
+      }
       dispatch(setCouponMessage({ text: t("membership.coupon.coupon_active_member") }));
       return true;
     }

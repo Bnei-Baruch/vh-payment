@@ -108,7 +108,6 @@ export default function UpdatePayment() {
   const currency = useSelector((state) => state.currency);
   const order = useSelector((state) => state.order);
   const [orderDetails, setOrderDetails] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [payClicked, setOnPayClicked] = useState(false);
   const [minAmount, setMinAmount] = useState(0);
   const [amount, setAmount] = useState(0);
@@ -194,7 +193,6 @@ export default function UpdatePayment() {
   };
 
   const getOrderDetailsById = () => {
-    setLoading(false);
     getOrderByID(orderId)
       .then((res) => {
         setOrderDetails(res.data);
@@ -306,8 +304,8 @@ export default function UpdatePayment() {
   // membership==null means the pricing fetch is still in flight (the hook
   // guarantees product-or-error eventually) — only a real error is an error.
   if (orderDetails === false) return <SomethingWentWrong isMembership={true} />;
-  if (loading || orderDetails === null || (!membership && !pricingError)) return <Loader />;
-  if (!membership)
+  if (orderDetails === null || (!membership && !pricingError && !scheduled)) return <Loader />;
+  if (!membership && !scheduled)
     return (
       <>
         <SomethingWentWrong isMembership={true} details={pricingError} />
