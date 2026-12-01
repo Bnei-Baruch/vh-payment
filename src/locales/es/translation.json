@@ -209,6 +209,7 @@
       "scheduled": "No pagas nada ahora. Se te cobrará el {{date}} y el acceso se abrirá ese día.",
       "save_card": "Guardar tarjeta",
       "coupon_active_member": "Este cupón reducirá el precio de tu membresía actual a partir del {{date}}",
+      "coupon_active_member_nodate": "Este cupón reducirá el precio de tu membresía actual",
       "no_scheduled_coupon": "Primero canjea un cupón de pago al final del curso",
       "card_expires_before_charge": "Esta tarjeta vence antes del día del cobro ({{date}}). Usa una tarjeta que siga vigente en esa fecha."
     },

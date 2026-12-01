@@ -90,19 +90,11 @@ export const cardSuccessfullyUpdated = async (data) => {
 };
 
 // Registers the member for the pay-at-course-end coupon they redeemed (nothing is charged).
-export const createScheduledOrder = async (data) => {
-  return await axios
-    .post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/transaction/scheduled`, data)
-    .then((response) => response)
-    .catch(handleAxiosError);
-};
+export const createScheduledOrder = (data) =>
+  axios.post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/transaction/scheduled`, data).catch(handleAxiosError);
 
-export const cancelScheduledOrder = async (id) => {
-  return await axios
-    .post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/order/${id}/cancel-scheduled`)
-    .then((response) => response)
-    .catch(handleAxiosError);
-};
+export const cancelScheduledOrder = (id) =>
+  axios.post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/order/${id}/cancel-scheduled`).catch(handleAxiosError);
 
 export const getCardDetails = async (id) => {
   return await axios

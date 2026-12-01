@@ -127,6 +127,7 @@ export default function UpdatePayment() {
   // A pay-at-course-end order: no amount to edit, the card is saved with a 0.01 hold.
   const scheduled = orderDetails?.Status === "scheduled";
   const chargeDay = scheduled && formatChargeDay(orderDetails.StartingDate);
+  const ok = ["success", "cancelled"].includes(updateStatus);
 
   const paramX = useMemo(
     () => new URLSearchParams(window.location.search).get("paramX"),
@@ -299,17 +300,11 @@ export default function UpdatePayment() {
 
   // membership==null means the pricing fetch is still in flight (the hook
   // guarantees product-or-error eventually) — only a real error is an error.
-  if (loading || (!membership && !pricingError)) return <Loader />;
+  if (loading || !orderDetails || (!membership && !pricingError)) return <Loader />;
   if (!membership)
     return (
       <>
         <SomethingWentWrong isMembership={true} details={pricingError} />
-      </>
-    );
-  if (!loading && !orderDetails && false)
-    return (
-      <>
-        <SomethingWentWrong isMembership={true} />
       </>
     );
 
@@ -324,9 +319,9 @@ export default function UpdatePayment() {
           </Grid>
           {updateStatus ? (
             <NotificationContainer
-              color={["success", "cancelled"].includes(updateStatus) ? "#4caf50" : "#f44336"}
+              color={ok ? "#4caf50" : "#f44336"}
             >
-              {["success", "cancelled"].includes(updateStatus) ? (
+              {ok ? (
                 <CheckCircleOutlineIcon />
               ) : (
                 <ErrorOutlineIcon />
@@ -444,7 +439,7 @@ export default function UpdatePayment() {
             </Box>
           </Tooltip>
           )}
-          {scheduled && updateStatus !== "cancelled" && (
+          {scheduled && updateStatus !== "cancelled" && new Date(orderDetails.StartingDate) > new Date() && (
             <Grid item xs={12}>
               {confirmCancel ? (
                 <>

@@ -26,6 +26,9 @@ export default function CouponInput() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  const showError = (code) =>
+    setError(t(`membership.coupon.${code}`, { defaultValue: t("membership.coupon.error") }));
+
   const onApply = async () => {
     const trimmed = code.trim();
     if (!trimmed || submitting) return;
@@ -42,7 +45,9 @@ export default function CouponInput() {
       dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
     } catch (e) {
       const code = e?.response?.data?.code;
-      setError(code ? t(`membership.coupon.${code}`, { defaultValue: t("membership.coupon.error") }) : t("membership.coupon.error"));
+      // Redeemed earlier but left before saving the card: the open registration takes them back.
+      if (code === "coupon_already_redeemed") await registerScheduled(null, code);
+      else showError(code);
     } finally {
       setSubmitting(false);
     }
@@ -51,7 +56,12 @@ export default function CouponInput() {
   const onSaveCard = async () => {
     setSubmitting(true);
     setError("");
-    const { chargeOn } = couponMessage;
+    await registerScheduled(couponMessage.chargeOn);
+    setSubmitting(false);
+  };
+
+  // Creates (or, being idempotent, returns the open) scheduled order and opens its card screen.
+  const registerScheduled = async (chargeOn, redeemCode) => {
     try {
       const profileData = await getProfile(user.keycloak.subject);
       const plan = membership?.plans?.find((x) => x.name === "automatic");
@@ -71,11 +81,12 @@ export default function CouponInput() {
     } catch (e) {
       const code = e?.response?.data?.code;
       if (code === "coupon_active_member") {
-        dispatch(setCouponMessage({ text: t("membership.coupon.coupon_active_member", { date: chargeOn }) }));
+        dispatch(setCouponMessage({ text: chargeOn
+          ? t("membership.coupon.coupon_active_member", { date: chargeOn })
+          : t("membership.coupon.coupon_active_member_nodate") }));
       } else {
-        setError(code ? t(`membership.coupon.${code}`, { defaultValue: t("membership.coupon.error") }) : t("membership.coupon.error"));
+        showError(code === "no_scheduled_coupon" && redeemCode ? redeemCode : code); // a plain coupon
       }
-      setSubmitting(false);
     }
   };
 
