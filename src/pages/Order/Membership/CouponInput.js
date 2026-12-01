@@ -15,11 +15,12 @@ import { setMembershipProduct, setCouponMessage } from "../../../redux/actions/o
 // A pay-at-course-end coupon (charge_on) charges nothing now: it registers a
 // scheduled order at once, and "Save card" opens the update-card screen for it.
 export default function CouponInput() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const history = useHistory();
   const user = useSelector((state) => state.user);
   const currency = useSelector((state) => state.currency);
+  const language = useSelector((state) => state.language);
   const membership = useSelector((state) => state.order.membershipProduct);
   const couponMessage = useSelector((state) => state.order.couponMessage); // { text, orderId }
   const [code, setCode] = useState("");
@@ -38,22 +39,18 @@ export default function CouponInput() {
     try {
       const result = await redeemCoupon(trimmed);
       const { benefit_end, charge_on } = result.data.data; // inclusive YYYY-MM-DD days from server
-      if (charge_on) await registerScheduled();
-      else dispatch(setCouponMessage({ text: t("membership.coupon.applied", { date: formatChargeDay(benefit_end) }) }));
-      dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
+      if (!charge_on) dispatch(setCouponMessage({ text: t("membership.coupon.applied", { date: formatChargeDay(benefit_end) }) }));
+      // A failed registration keeps its error: the re-fetch would unmount this input.
+      if (!charge_on || await registerScheduled()) dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
     } catch (e) {
-      const code = e?.response?.data?.code;
-      // Redeemed earlier but left before saving the card: the open registration takes them back.
-      if (code === "coupon_already_redeemed") return registerScheduled(code);
-      showError(code);
+      showError(e?.response?.data?.code);
     }
     setSubmitting(false);
   };
 
   // Creates (or, being idempotent, returns the open) scheduled order; "Save card" then opens its card screen.
-  const registerScheduled = async (redeemCode) => {
-    setSubmitting(true);
-    setError("");
+  // Returns whether the coupon took effect (registered, or lowers an existing membership).
+  const registerScheduled = async () => {
     try {
       const profileData = await getProfile(user.keycloak.subject);
       const plan = membership?.plans?.find((x) => x.name === "automatic");
@@ -66,20 +63,17 @@ export default function CouponInput() {
         UserKey: user.keycloak.subject,
         Currency: currency.id?.toUpperCase(),
         Organization: plan?.product?.organization,
-        OrderLanguage: i18n.language?.toUpperCase(),
+        OrderLanguage: language.id.toUpperCase(),
         Amount: plan?.price?.[currency.id]?.amount,
       });
       const { ID, StartingDate } = result.data.data;
       dispatch(setCouponMessage({ text: t("membership.coupon.scheduled", { date: formatChargeDay(StartingDate) }), orderId: ID }));
+      return true;
     } catch (e) {
       const code = e?.response?.data?.code;
-      if (code === "coupon_active_member") {
-        dispatch(setCouponMessage({ text: t("membership.coupon.coupon_active_member") }));
-      } else {
-        showError(redeemCode || code); // re-entered coupon: keep the original already-redeemed message
-      }
-    } finally {
-      setSubmitting(false);
+      if (code !== "coupon_active_member") return showError(code);
+      dispatch(setCouponMessage({ text: t("membership.coupon.coupon_active_member") }));
+      return true;
     }
   };
 
