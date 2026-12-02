@@ -39,20 +39,19 @@ export default function CouponInput() {
       const result = await redeemCoupon(trimmed);
       const { benefit_end, charge_on } = result.data.data; // inclusive YYYY-MM-DD days from server
       if (!charge_on) dispatch(setCouponMessage({ text: t("membership.coupon.applied", { date: formatChargeDay(benefit_end) }), orderId: couponMessage?.orderId }));
-      // A failed registration keeps its error: the re-fetch would unmount this input.
-      if (!charge_on || await registerScheduled()) dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
+      if (!charge_on) dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
+      else await registerScheduled(); // priced on the charge day: no re-fetch, which could fail and hide "Save card"
     } catch (e) {
       const { code, charge_on } = e?.response?.data || {};
       // Redeemed before but the registration failed: retry it (idempotent).
       if (code === "coupon_already_redeemed" && charge_on) {
-        if (await registerScheduled()) dispatch(setMembershipProduct(undefined));
+        await registerScheduled();
       } else showError(code);
     }
     setSubmitting(false);
   };
 
   // Creates (or, being idempotent, returns the open) scheduled order; "Save card" then opens its card screen.
-  // Returns whether the coupon took effect (registered, or lowers an existing membership).
   const registerScheduled = async () => {
     try {
       const profileData = await getProfile(user.keycloak.subject);
@@ -71,15 +70,10 @@ export default function CouponInput() {
       });
       const { ID, StartingDate } = result.data.data;
       dispatch(setCouponMessage({ text: t("membership.coupon.scheduled", { date: formatChargeDay(StartingDate) }), orderId: ID }));
-      return true;
     } catch (e) {
       const code = e?.response?.data?.code;
-      if (code !== "coupon_active_member") {
-        showError(code);
-        return false;
-      }
-      dispatch(setCouponMessage({ text: t("membership.coupon.coupon_active_member") }));
-      return true;
+      if (code === "coupon_active_member") dispatch(setCouponMessage({ text: t("membership.coupon.coupon_active_member") }));
+      else showError(code);
     }
   };
 
