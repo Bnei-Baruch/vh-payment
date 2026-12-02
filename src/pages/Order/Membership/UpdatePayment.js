@@ -124,7 +124,7 @@ export default function UpdatePayment() {
   const [cardDetailsPosted, setCardDetailsPosted] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   // A pay-at-course-end order: no amount to edit, the card is saved with a 0.01 hold.
-  const scheduled = orderDetails?.Status === "scheduled";
+  const scheduled = orderDetails?.Status?.startsWith("scheduled"); // scheduled_cancelled too
   const chargeDay = scheduled && formatChargeDay(orderDetails.StartingDate);
   const future = scheduled && new Date(orderDetails.StartingDate) > new Date(); // cancellable, not charged yet
   const cancelled = updateStatus === "cancelled";
@@ -196,6 +196,7 @@ export default function UpdatePayment() {
     getOrderByID(orderId)
       .then((res) => {
         setOrderDetails(res.data);
+        if (res.data.Status === "scheduled_cancelled") setUpdateStatus("cancelled");
 
         if (res.data.card_details_id && res.data.card_details_id !== 0) {
           getCardDetails(res.data.card_details_id)
