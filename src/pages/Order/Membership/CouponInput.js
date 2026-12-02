@@ -35,11 +35,10 @@ export default function CouponInput() {
     if (!trimmed || submitting) return;
     setSubmitting(true);
     setError("");
-    dispatch(setCouponMessage(null));
     try {
       const result = await redeemCoupon(trimmed);
       const { benefit_end, charge_on } = result.data.data; // inclusive YYYY-MM-DD days from server
-      if (!charge_on) dispatch(setCouponMessage({ text: t("membership.coupon.applied", { date: formatChargeDay(benefit_end) }) }));
+      if (!charge_on) dispatch(setCouponMessage({ text: t("membership.coupon.applied", { date: formatChargeDay(benefit_end) }), orderId: couponMessage?.orderId }));
       // A failed registration keeps its error: the re-fetch would unmount this input.
       if (!charge_on || await registerScheduled()) dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
     } catch (e) {
@@ -96,7 +95,7 @@ export default function CouponInput() {
           variant="outlined"
           placeholder={t("membership.coupon.placeholder")}
           value={code}
-          onChange={(e) => { setCode(e.target.value.toUpperCase()); dispatch(setCouponMessage(null)); }}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
           onKeyDown={(e) => {
             if (e.key === "Enter") onApply();
           }}
