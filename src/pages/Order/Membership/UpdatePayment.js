@@ -304,7 +304,7 @@ export default function UpdatePayment() {
 
   // membership==null means the pricing fetch is still in flight (the hook
   // guarantees product-or-error eventually) — only a real error is an error.
-  if (orderDetails === false) return <SomethingWentWrong isMembership={true} />;
+  // A failed order load (false) still shows the card form, as before this PR.
   if (orderDetails === null || (!membership && !pricingError && !scheduled)) return <Loader />;
   if (!membership && !scheduled)
     return (
