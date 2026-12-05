@@ -101,7 +101,7 @@ export default function CouponInput() {
           {t("membership.coupon.apply")}
         </Button>
       </Box>
-      {couponMessage && (
+      {couponMessage && !error && (
         <Typography variant="body2" style={{ color: "green", marginTop: 8 }}>
           {couponMessage.text}
         </Typography>
