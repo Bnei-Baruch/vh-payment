@@ -72,8 +72,10 @@ export default function CouponInput() {
       dispatch(setCouponMessage({ text: t("membership.coupon.scheduled", { date: formatChargeDay(StartingDate) }), orderId: ID }));
     } catch (e) {
       const code = e?.response?.data?.code;
-      if (code === "coupon_active_member") dispatch(setCouponMessage({ text: t("membership.coupon.coupon_active_member") }));
-      else showError(code);
+      if (code === "coupon_active_member") {
+        dispatch(setCouponMessage({ text: t("membership.coupon.coupon_active_member") }));
+        dispatch(setMembershipProduct(undefined)); // shows the lowered price; there is no "Save card" to hide
+      } else showError(code);
     }
   };
 
