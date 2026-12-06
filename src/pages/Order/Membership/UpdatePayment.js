@@ -130,8 +130,9 @@ export default function UpdatePayment() {
   const cancelled = updateStatus === "cancelled";
   const ok = updateStatus === "success" || cancelled;
 
+  // new_token returns paramX/CreditCard*; the hold (token/authorize) returns PaymentResponse's snake_case names.
   const paramX = useMemo(
-    () => new URLSearchParams(window.location.search).get("paramX"),
+    () => { const q = new URLSearchParams(window.location.search); return q.get("paramX") ?? q.get("additional_details_param_x"); },
     []
   );
 
@@ -227,8 +228,8 @@ export default function UpdatePayment() {
       setCardDetailsPosted(true);
 
       const searchParams = new URLSearchParams(window.location.search);
-      const cc_number = searchParams.get("CreditCardNumber");
-      const cc_expdate = searchParams.get("CreditCardExpDate");
+      const cc_number = searchParams.get("CreditCardNumber") ?? searchParams.get("credit_card_number");
+      const cc_expdate = searchParams.get("CreditCardExpDate") ?? searchParams.get("credit_card_exp_date");
       const token = searchParams.get("token");
 
       cardSuccessfullyUpdated({
