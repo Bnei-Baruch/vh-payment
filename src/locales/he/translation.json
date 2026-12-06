@@ -234,7 +234,7 @@
     "scheduled_cancel": "ביטול ההרשמה",
     "scheduled_cancel_text": "האם לבטל את ההרשמה? לא יבוצע חיוב.",
     "scheduled_cancel_confirm": "כן, לבטל את ההרשמה",
-    "scheduled_cancelled": "ההרשמה בוטלה. לא יבוצע חיוב.",
+    "scheduled_cancelled": "ההרשמה נסגרה. לא יבוצע חיוב.",
     "scheduled_cancel_failed": "ביטול ההרשמה נכשל"
   },
   "cancellation": {

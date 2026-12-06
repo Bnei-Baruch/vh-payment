@@ -234,7 +234,7 @@
     "scheduled_cancel": "Отменить регистрацию",
     "scheduled_cancel_text": "Вы уверены, что хотите отменить регистрацию? Оплата не будет списана.",
     "scheduled_cancel_confirm": "Да, отменить регистрацию",
-    "scheduled_cancelled": "Регистрация отменена. Оплата не будет списана.",
+    "scheduled_cancelled": "Эта регистрация закрыта. Оплата не будет списана.",
     "scheduled_cancel_failed": "Не удалось отменить регистрацию"
   },
   "cancellation": {

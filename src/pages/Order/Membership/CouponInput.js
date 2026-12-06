@@ -27,8 +27,8 @@ export default function CouponInput() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const showError = (code) =>
-    setError(t(`membership.coupon.${code}`, { defaultValue: t("membership.coupon.error") }));
+  const showError = (errCode) =>
+    setError(t(`membership.coupon.${errCode}`, { defaultValue: t("membership.coupon.error") }));
 
   const onApply = async () => {
     const trimmed = code.trim();
@@ -44,11 +44,11 @@ export default function CouponInput() {
         dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
       }
     } catch (e) {
-      const { code, charge_on } = e?.response?.data || {};
+      const { code: errCode, charge_on } = e?.response?.data || {};
       // Redeemed before but the registration failed: retry it (idempotent).
-      if (code === "coupon_already_redeemed" && charge_on) {
+      if (errCode === "coupon_already_redeemed" && charge_on) {
         await registerScheduled();
-      } else showError(code);
+      } else showError(errCode);
     }
     setSubmitting(false);
   };
@@ -73,11 +73,11 @@ export default function CouponInput() {
       const { ID, StartingDate } = result.data.data;
       dispatch(setCouponMessage({ text: t("membership.coupon.scheduled", { date: formatChargeDay(StartingDate) }), orderId: ID }));
     } catch (e) {
-      const code = e?.response?.data?.code;
-      if (code === "coupon_active_member") {
+      const errCode = e?.response?.data?.code;
+      if (errCode === "coupon_active_member") {
         dispatch(setCouponMessage({ text: t("membership.coupon.coupon_active_member") }));
         dispatch(setMembershipProduct(undefined)); // shows the lowered price; there is no "Save card" to hide
-      } else showError(code);
+      } else showError(errCode);
     }
   };
 

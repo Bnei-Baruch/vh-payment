@@ -320,7 +320,7 @@ export default function UpdatePayment() {
         <FormContainer container spacing={6}>
           <Grid item xs={12}>
             <Typography variant="h6">
-              {t("membership.update_automatic_subscription")}
+              {t(scheduled ? "membership.coupon.save_card" : "membership.update_automatic_subscription")}
             </Typography>
           </Grid>
           {updateStatus ? (

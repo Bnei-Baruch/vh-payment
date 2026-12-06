@@ -235,7 +235,7 @@
     "scheduled_cancel": "Cancelar inscripción",
     "scheduled_cancel_text": "¿Seguro que quieres cancelar tu inscripción? No se te cobrará nada.",
     "scheduled_cancel_confirm": "Sí, cancelar la inscripción",
-    "scheduled_cancelled": "Tu inscripción fue cancelada. No se te cobrará nada.",
+    "scheduled_cancelled": "Esta inscripción está cerrada. No se te cobrará nada.",
     "scheduled_cancel_failed": "No se pudo cancelar la inscripción"
   },
   "cancellation": {

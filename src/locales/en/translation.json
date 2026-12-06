@@ -234,7 +234,7 @@
     "scheduled_cancel": "Cancel registration",
     "scheduled_cancel_text": "Are you sure you want to cancel your registration? You will not be charged.",
     "scheduled_cancel_confirm": "Yes, cancel registration",
-    "scheduled_cancelled": "Your registration was cancelled. You will not be charged.",
+    "scheduled_cancelled": "This registration is closed. You will not be charged.",
     "scheduled_cancel_failed": "Could not cancel the registration"
   },
   "cancellation": {
