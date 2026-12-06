@@ -208,6 +208,7 @@
       "scheduled": "Pay nothing now. You will be charged on {{date}}; access opens then.",
       "save_card": "Save card",
       "coupon_active_member": "This coupon will lower your current membership price",
+      "coupon_helphaver": "This coupon isn't available with a helphaver membership",
       "no_scheduled_coupon": "Please redeem a pay-at-course-end coupon first"
     },
     "monthly_manual_subscription": "Monthly Manual Subscription",
