@@ -38,9 +38,11 @@ export default function CouponInput() {
     try {
       const result = await redeemCoupon(trimmed);
       const { benefit_end, charge_on } = result.data.data; // inclusive YYYY-MM-DD days from server
-      if (!charge_on) dispatch(setCouponMessage({ text: t("membership.coupon.applied", { date: formatChargeDay(benefit_end) }), orderId: couponMessage?.orderId }));
-      if (!charge_on) dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
-      else await registerScheduled(); // priced on the charge day: no re-fetch, which could fail and hide "Save card"
+      if (charge_on) await registerScheduled(); // priced on the charge day: no re-fetch, which could fail and hide "Save card"
+      else {
+        dispatch(setCouponMessage({ text: t("membership.coupon.applied", { date: formatChargeDay(benefit_end) }), orderId: couponMessage?.orderId }));
+        dispatch(setMembershipProduct(undefined)); // triggers pricing re-fetch
+      }
     } catch (e) {
       const { code, charge_on } = e?.response?.data || {};
       // Redeemed before but the registration failed: retry it (idempotent).

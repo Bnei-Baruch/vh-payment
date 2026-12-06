@@ -209,7 +209,7 @@
       "save_card": "שמירת כרטיס",
       "coupon_active_member": "הקופון יוזיל את מחיר המנוי הנוכחי שלך",
       "coupon_helphaver": "הקופון אינו זמין למנוי helphaver",
-      "no_scheduled_coupon": "יש להפעיל קודם קופון לתשלום בסוף הקורס"
+      "no_scheduled_coupon": "ההרשמה לקורס זה נסגרה"
     },
     "monthly_manual_subscription": "מנוי לא מתחדש אוטומטית",
     "monthly_auto_subscription": "מנוי מתחדש אוטומטית",
@@ -228,7 +228,7 @@
     "update_card": "עדכן פרטי כרטיס",
     "succesfully_updated_card": "הפרטים נקלטו בהצלחה! החיוב הבא יתבצע ב-21 לחודש, עם פרטי האשראי החדשים",
     "failed_to_update_card": "עדכון פרטי הכרטיס נכשל",
-    "scheduled_card_expires_before_charge": "תוקף הכרטיס מסתיים לפני מועד החיוב ({{date}}). יש להשתמש בכרטיס שיהיה בתוקף במועד זה.",
+    "scheduled_card_expires_before_charge": "תוקף הכרטיס מסתיים זמן קצר מדי אחרי מועד החיוב ({{date}}). יש להשתמש בכרטיס שיהיה בתוקף לפחות שבועיים נוספים.",
     "scheduled_charge_on": "החיוב יבוצע ב-{{date}}. לשמירת הכרטיס מתבצעת מסגרת אשראי של 0.01 ₪, ללא חיוב.",
     "scheduled_card_saved": "הכרטיס נשמר. החיוב יבוצע ב-{{date}}, ואז תיפתח הגישה.",
     "scheduled_cancel": "ביטול ההרשמה",

@@ -438,12 +438,19 @@ export default function UpdatePayment() {
               alignItems="end"
             >
               <EditIcon style={{ color: "#1976d2", paddingBottom: 8 }} />
-              <Typography variant="h5">
-                {cardDetails.number.match(/.{1,4}/g).join(" ")}
-              </Typography>
-              <Typography style={{ marginTop: 7 }} variant="button">
-                {cardDetails.expDate.match(/.{1,2}/g).join("/")}
-              </Typography>
+              {/* A new course registration has no card yet: say what the tile does instead of showing a masked one. */}
+              {scheduled && !ok && !orderDetails.card_details_id ? (
+                <Typography variant="h5">{t("membership.coupon.save_card")}</Typography>
+              ) : (
+                <>
+                  <Typography variant="h5">
+                    {cardDetails.number.match(/.{1,4}/g).join(" ")}
+                  </Typography>
+                  <Typography style={{ marginTop: 7 }} variant="button">
+                    {cardDetails.expDate.match(/.{1,2}/g).join("/")}
+                  </Typography>
+                </>
+              )}
             </Box>
           </Tooltip>
           )}

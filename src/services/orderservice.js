@@ -90,11 +90,12 @@ export const cardSuccessfullyUpdated = async (data) => {
 };
 
 // Registers the member for the pay-at-course-end coupon they redeemed (nothing is charged).
+// These two skip handleAxiosError: their 409/404 answers are expected and handled by the callers, not Sentry errors.
 export const createScheduledOrder = (data) =>
-  axios.post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/transaction/scheduled`, data).catch(handleAxiosError);
+  axios.post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/transaction/scheduled`, data);
 
 export const cancelScheduledOrder = (id) =>
-  axios.post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/order/${id}/cancel-scheduled`).catch(handleAxiosError);
+  axios.post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/order/${id}/cancel-scheduled`);
 
 export const getCardDetails = async (id) => {
   return await axios

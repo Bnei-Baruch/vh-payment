@@ -209,7 +209,7 @@
       "save_card": "Save card",
       "coupon_active_member": "This coupon will lower your current membership price",
       "coupon_helphaver": "This coupon isn't available with a helphaver membership",
-      "no_scheduled_coupon": "Please redeem a pay-at-course-end coupon first"
+      "no_scheduled_coupon": "Registration for this course has closed"
     },
     "monthly_manual_subscription": "Monthly Manual Subscription",
     "monthly_auto_subscription": "Automatic Subscription",
@@ -228,7 +228,7 @@
     "update_card": "Update Card",
     "succesfully_updated_card": "Your details have been updated successfully! The next payment will be on the 21st of the month, with your updated payment information.",
     "failed_to_update_card": "Failed to update card details",
-    "scheduled_card_expires_before_charge": "This card expires before the charge day ({{date}}). Please use a card that is still valid then.",
+    "scheduled_card_expires_before_charge": "This card expires too soon after the charge day ({{date}}). Please use a card valid for at least 2 more weeks.",
     "scheduled_charge_on": "You will be charged on {{date}}. To save the card we place a 0.01 ILS hold, which is not charged.",
     "scheduled_card_saved": "Card saved. You will be charged on {{date}} and your access opens then.",
     "scheduled_cancel": "Cancel registration",
