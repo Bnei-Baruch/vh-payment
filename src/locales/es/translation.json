@@ -230,7 +230,7 @@
     "succesfully_updated_card": "¡Tus datos se han actualizado correctamente! El próximo pago se realizará el día 21 del mes con la información de pago actualizada.",
     "failed_to_update_card": "No se pudieron actualizar los detalles de la tarjeta",
     "scheduled_card_expires_before_charge": "Esta tarjeta vence demasiado pronto después del día del cobro ({{date}}). Usa una tarjeta vigente al menos 2 semanas más.",
-    "scheduled_charge_on": "Se te cobrará el {{date}}. Para guardar la tarjeta hacemos una retención de 0,01 ILS, que no se cobra.",
+    "scheduled_charge_on": "Se te cobrará el {{date}}.",
     "scheduled_card_saved": "Tarjeta guardada. Se te cobrará el {{date}} y el acceso se abrirá ese día.",
     "scheduled_cancel": "Cancelar inscripción",
     "scheduled_cancel_text": "¿Seguro que quieres cancelar tu inscripción? No se te cobrará nada.",
