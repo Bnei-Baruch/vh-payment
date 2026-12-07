@@ -320,7 +320,7 @@ export default function UpdatePayment() {
         <FormContainer container spacing={6}>
           <Grid item xs={12}>
             <Typography variant="h6">
-              {t(scheduled ? "membership.coupon.save_card" : "membership.update_automatic_subscription")}
+              {!cancelled && t(scheduled ? "membership.coupon.save_card" : "membership.update_automatic_subscription")}
             </Typography>
           </Grid>
           {updateStatus ? (
@@ -467,7 +467,7 @@ export default function UpdatePayment() {
                     style={{ marginTop: 20 }}
                     onClick={() => setConfirmCancel(false)}
                   >
-                    {t("common.cancel")}
+                    {t("common.back")}
                   </Button>
                   &nbsp;
                   <Button
