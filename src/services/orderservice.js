@@ -1,5 +1,5 @@
 import axios from "axios";
-import { handleAxiosError } from "./errorHandler";
+import { enhanceError, handleAxiosError } from "./errorHandler";
 
 /**
  * Retries an async function with exponential backoff.
@@ -89,13 +89,18 @@ export const cardSuccessfullyUpdated = async (data) => {
     .catch(handleAxiosError);
 };
 
+// The two scheduled-order calls report only server and network failures: their 409/404 answers are expected and handled by the callers.
+const reportUnexpected = (e) => {
+  if (!e.response || e.response.status >= 500) enhanceError(e);
+  throw e;
+};
+
 // Registers the member for the pay-at-course-end coupon they redeemed (nothing is charged).
-// These two skip handleAxiosError: their 409/404 answers are expected and handled by the callers, not Sentry errors.
 export const createScheduledOrder = (data) =>
-  axios.post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/transaction/scheduled`, data);
+  axios.post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/transaction/scheduled`, data).catch(reportUnexpected);
 
 export const cancelScheduledOrder = (id) =>
-  axios.post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/order/${id}/cancel-scheduled`);
+  axios.post(`${window.APP_CONFIG.VH_API_BASE_URL}/pay/v2/order/${id}/cancel-scheduled`).catch(reportUnexpected);
 
 export const getCardDetails = async (id) => {
   return await axios
