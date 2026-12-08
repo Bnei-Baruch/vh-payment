@@ -204,7 +204,12 @@
       "coupon_exhausted": "This coupon is no longer available",
       "coupon_country_mismatch": "This coupon is not available in your country",
       "coupon_country_required": "Please set your country before applying a coupon",
-      "applied": "Coupon applied — active until {{date}}"
+      "applied": "Coupon applied — active until {{date}}",
+      "scheduled": "Pay nothing now. You will be charged on {{date}}; access opens then.",
+      "save_card": "Save card",
+      "coupon_active_member": "This coupon will lower your current membership price",
+      "coupon_helphaver": "This coupon isn't available with a helphaver membership",
+      "no_scheduled_coupon": "Registration for this course has closed"
     },
     "monthly_manual_subscription": "Monthly Manual Subscription",
     "monthly_auto_subscription": "Automatic Subscription",
@@ -222,7 +227,15 @@
     "succesfully_updated_text": "You have successfully updated your subscription",
     "update_card": "Update Card",
     "succesfully_updated_card": "Your details have been updated successfully! The next payment will be on the 21st of the month, with your updated payment information.",
-    "failed_to_update_card": "Failed to update card details"
+    "failed_to_update_card": "Failed to update card details",
+    "scheduled_card_expires_before_charge": "This card expires too soon after the charge day ({{date}}). Please use a card valid for at least 2 more weeks.",
+    "scheduled_charge_on": "You will be charged on {{date}}.",
+    "scheduled_card_saved": "Card saved. You will be charged on {{date}} and your access opens then.",
+    "scheduled_cancel": "Cancel registration",
+    "scheduled_cancel_text": "Are you sure you want to cancel your registration? You will not be charged.",
+    "scheduled_cancel_confirm": "Yes, cancel registration",
+    "scheduled_cancelled": "This registration is closed. You will not be charged.",
+    "scheduled_cancel_failed": "Could not cancel the registration"
   },
   "cancellation": {
     "cancellation_success": "Cancelled successfully",

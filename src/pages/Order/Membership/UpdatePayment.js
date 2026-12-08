@@ -23,7 +23,9 @@ import {
   updateCard,
   cardSuccessfullyUpdated,
   getCardDetails,
+  cancelScheduledOrder,
 } from "../../../services/orderservice";
+import { formatChargeDay } from "../../../services/couponservice";
 import { useMembershipProduct } from "../../../hooks/useMembershipProduct";
 import Loader from "../../../components/Loader";
 import SomethingWentWrong from "../SomethingWentWrong";
@@ -106,7 +108,6 @@ export default function UpdatePayment() {
   const currency = useSelector((state) => state.currency);
   const order = useSelector((state) => state.order);
   const [orderDetails, setOrderDetails] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [payClicked, setOnPayClicked] = useState(false);
   const [minAmount, setMinAmount] = useState(0);
   const [amount, setAmount] = useState(0);
@@ -121,9 +122,17 @@ export default function UpdatePayment() {
     expDate: "****",
   });
   const [cardDetailsPosted, setCardDetailsPosted] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  // A pay-at-course-end order: no amount to edit, the card is saved with a 0.01 hold.
+  const scheduled = orderDetails?.Status?.startsWith("scheduled"); // scheduled_cancelled too
+  const chargeDay = scheduled && formatChargeDay(orderDetails.StartingDate);
+  const future = scheduled && new Date(orderDetails.StartingDate) > new Date(); // cancellable, not charged yet
+  const cancelled = updateStatus === "cancelled";
+  const ok = updateStatus === "success" || cancelled;
 
+  // new_token returns paramX/CreditCard*; the hold (token/authorize) returns PaymentResponse's snake_case names.
   const paramX = useMemo(
-    () => new URLSearchParams(window.location.search).get("paramX"),
+    () => { const q = new URLSearchParams(window.location.search); return q.get("paramX") ?? q.get("additional_details_param_x"); },
     []
   );
 
@@ -167,15 +176,28 @@ export default function UpdatePayment() {
         console.error("update payment details", err);
       });
   };
+  const cancelRegistration = () => {
+    setOnPayClicked(true);
+    cancelScheduledOrder(orderId)
+      .then(() => setUpdateStatus("cancelled"))
+      .catch((e) => {
+        setUpdateStatus("cancel_failed");
+        console.error(e);
+      })
+      .finally(() => {
+        setOnPayClicked(false);
+        setConfirmCancel(false);
+      });
+  };
   const backToMembership = () => {
     window.location.href = window.location.origin + "/dash/membership";
   };
 
   const getOrderDetailsById = () => {
-    setLoading(false);
     getOrderByID(orderId)
       .then((res) => {
         setOrderDetails(res.data);
+        if (res.data.Status === "scheduled_cancelled") setUpdateStatus("cancelled");
 
         if (res.data.card_details_id && res.data.card_details_id !== 0) {
           getCardDetails(res.data.card_details_id)
@@ -190,7 +212,10 @@ export default function UpdatePayment() {
             .catch((e) => console.error(e));
         }
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        setOrderDetails(false);
+        console.error(err);
+      });
   };
 
   useEffect(() => {
@@ -203,8 +228,8 @@ export default function UpdatePayment() {
       setCardDetailsPosted(true);
 
       const searchParams = new URLSearchParams(window.location.search);
-      const cc_number = searchParams.get("CreditCardNumber");
-      const cc_expdate = searchParams.get("CreditCardExpDate");
+      const cc_number = searchParams.get("CreditCardNumber") ?? searchParams.get("credit_card_number");
+      const cc_expdate = searchParams.get("CreditCardExpDate") ?? searchParams.get("credit_card_exp_date");
       const token = searchParams.get("token");
 
       cardSuccessfullyUpdated({
@@ -222,7 +247,8 @@ export default function UpdatePayment() {
           });
         })
         .catch((e) => {
-          setUpdateStatus("fail");
+          const code = e?.response?.data?.code;
+          setUpdateStatus(code === "card_expires_before_charge" ? code : "fail");
           console.error(e);
         });
     }
@@ -268,7 +294,7 @@ export default function UpdatePayment() {
       CancelURL: `${window.APP_CONFIG.VH_BASE_URL}${window.location.pathname}?card_update_is_failed=true`,
       ErrorURL: `${window.APP_CONFIG.VH_BASE_URL}${window.location.pathname}?card_update_is_failed=true`,
     };
-    updateCard(data)
+    updateCard(data, scheduled)
       .then((resp) => {
         window.location.href = resp.data.url;
       })
@@ -279,17 +305,12 @@ export default function UpdatePayment() {
 
   // membership==null means the pricing fetch is still in flight (the hook
   // guarantees product-or-error eventually) — only a real error is an error.
-  if (loading || (!membership && !pricingError)) return <Loader />;
-  if (!membership)
+  // A failed order load (false) still shows the card form, as before this PR.
+  if (orderDetails === null || (!membership && !pricingError && !scheduled)) return <Loader />;
+  if (!membership && !scheduled)
     return (
       <>
         <SomethingWentWrong isMembership={true} details={pricingError} />
-      </>
-    );
-  if (!loading && !orderDetails && false)
-    return (
-      <>
-        <SomethingWentWrong isMembership={true} />
       </>
     );
 
@@ -299,14 +320,14 @@ export default function UpdatePayment() {
         <FormContainer container spacing={6}>
           <Grid item xs={12}>
             <Typography variant="h6">
-              {t("membership.update_automatic_subscription")}
+              {!cancelled && t(scheduled ? "membership.coupon.save_card" : "membership.update_automatic_subscription")}
             </Typography>
           </Grid>
           {updateStatus ? (
             <NotificationContainer
-              color={updateStatus === "success" ? "#4caf50" : "#f44336"}
+              color={ok ? "#4caf50" : "#f44336"}
             >
-              {updateStatus === "success" ? (
+              {ok ? (
                 <CheckCircleOutlineIcon />
               ) : (
                 <ErrorOutlineIcon />
@@ -314,19 +335,32 @@ export default function UpdatePayment() {
               &nbsp;{" "}
               <span>
                 {t(
-                  updateStatus === "success"
-                    ? "membership.succesfully_updated_card"
-                    : "membership.failed_to_update_card"
+                  {
+                    success: scheduled
+                      ? "membership.scheduled_card_saved"
+                      : "membership.succesfully_updated_card",
+                    cancelled: "membership.scheduled_cancelled",
+                    cancel_failed: "membership.scheduled_cancel_failed",
+                    card_expires_before_charge: "membership.scheduled_card_expires_before_charge",
+                  }[updateStatus] || "membership.failed_to_update_card",
+                  { date: chargeDay }
                 )}
               </span>
             </NotificationContainer>
           ) : null}
+          {!cancelled && (!scheduled || future) && (
           <Grid item xs={12}>
             <ElevatedContainer elevation={3}>
               <InfoIcon style={{ color: "#1976d2" }} /> &nbsp;{" "}
-              <span>{t("membership.auto_subscription_description")}</span>
+              <span>
+                {scheduled
+                  ? t("membership.scheduled_charge_on", { date: chargeDay })
+                  : t("membership.auto_subscription_description")}
+              </span>
             </ElevatedContainer>
           </Grid>
+          )}
+          {!scheduled && (
           <Grid container item xs={12} spacing={6}>
             <Grid item xs={12}>
               <FormControl>
@@ -383,6 +417,8 @@ export default function UpdatePayment() {
               </FormControl>
             </Grid>
           </Grid>
+          )}
+          {!cancelled && (
           <Tooltip
             arrow
             title={t("membership.update_card")}
@@ -402,14 +438,55 @@ export default function UpdatePayment() {
               alignItems="end"
             >
               <EditIcon style={{ color: "#1976d2", paddingBottom: 8 }} />
-              <Typography variant="h5">
-                {cardDetails.number.match(/.{1,4}/g).join(" ")}
-              </Typography>
-              <Typography style={{ marginTop: 7 }} variant="button">
-                {cardDetails.expDate.match(/.{1,2}/g).join("/")}
-              </Typography>
+              {/* A new course registration has no card yet: say what the tile does instead of showing a masked one. */}
+              {scheduled && !ok && !orderDetails.card_details_id ? (
+                <Typography variant="h5">{t("membership.coupon.save_card")}</Typography>
+              ) : (
+                <>
+                  <Typography variant="h5">
+                    {cardDetails.number.match(/.{1,4}/g).join(" ")}
+                  </Typography>
+                  <Typography style={{ marginTop: 7 }} variant="button">
+                    {cardDetails.expDate.match(/.{1,2}/g).join("/")}
+                  </Typography>
+                </>
+              )}
             </Box>
           </Tooltip>
+          )}
+          {future && !cancelled && (
+            <Grid item xs={12}>
+              {confirmCancel ? (
+                <>
+                  <Typography style={{ fontSize: 18 }}>
+                    {t("membership.scheduled_cancel_text")}
+                  </Typography>
+                  <Button
+                    variant="outlined"
+                    color="primary"
+                    style={{ marginTop: 20 }}
+                    onClick={() => setConfirmCancel(false)}
+                  >
+                    {t("common.back")}
+                  </Button>
+                  &nbsp;
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    style={{ marginTop: 20 }}
+                    disabled={payClicked}
+                    onClick={cancelRegistration}
+                  >
+                    {t("membership.scheduled_cancel_confirm")}
+                  </Button>
+                </>
+              ) : (
+                <Button variant="outlined" onClick={() => setConfirmCancel(true)}>
+                  {t("membership.scheduled_cancel")}
+                </Button>
+              )}
+            </Grid>
+          )}
           <Grid
             item
             xs={12}
@@ -426,6 +503,7 @@ export default function UpdatePayment() {
             >
               {t("common.back")}
             </Button>
+            {!scheduled && (
             <Button
               variant="contained"
               color="primary"
@@ -434,6 +512,7 @@ export default function UpdatePayment() {
             >
               {t("common.confirm")}
             </Button>
+            )}
           </Grid>
         </FormContainer>
       </ContentLayout>
