@@ -24,6 +24,7 @@ import {
   setSelectedMembership,
   setSpecialSelectedOption,
   setMembershipProduct,
+  setCouponMessage,
 } from "../../../redux/actions/orderActions";
 import { useMembershipProduct } from "../../../hooks/useMembershipProduct";
 import { setCurrency } from "../../../redux/actions/currencyActions";
@@ -115,6 +116,11 @@ export default function Membership() {
   const [formulaAnchor, setFormulaAnchor] = React.useState(null);
   const keycloakSubject = useSelector((state) => state.user.keycloak?.subject);
   const [selectedCountry, setSelectedCountry] = React.useState("");
+  const couponMessage = useSelector((state) => state.order.couponMessage);
+
+  // Cleared on leaving the page, not in CouponInput: the post-coupon price
+  // re-fetch shows the loader, which unmounts CouponInput.
+  useEffect(() => () => { dispatch(setCouponMessage(null)); }, [dispatch]);
 
   useEffect(() => {
     const { plans } = membership || { plans: [] };
@@ -197,7 +203,7 @@ export default function Membership() {
             />
           </Box>
         </Grid>
-      ) : (
+      ) : !couponMessage?.orderId && ( // pay-at-course-end: "Save card" instead of a purchase
       <Grid container item xs={12} spacing={6}>
         {plans.map((plan, index) => {
           const planContent =

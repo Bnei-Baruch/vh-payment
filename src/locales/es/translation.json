@@ -205,7 +205,12 @@
       "coupon_exhausted": "Este cupón ya no está disponible",
       "coupon_country_mismatch": "Este cupón no está disponible en tu país",
       "coupon_country_required": "Por favor, establece tu país antes de aplicar un cupón",
-      "applied": "Cupón aplicado — activo hasta {{date}}"
+      "applied": "Cupón aplicado — activo hasta {{date}}",
+      "scheduled": "No pagas nada ahora. Se te cobrará el {{date}} y el acceso se abrirá ese día.",
+      "save_card": "Guardar tarjeta",
+      "coupon_active_member": "Este cupón reducirá el precio de tu membresía actual",
+      "coupon_helphaver": "Este cupón no está disponible con una membresía helphaver",
+      "no_scheduled_coupon": "La inscripción a este curso está cerrada"
     },
     "monthly_manual_subscription": "Suscripción manual",
     "monthly_auto_subscription": "Suscripción automática",
@@ -223,7 +228,15 @@
     "succesfully_updated_text": "Has actualizado correctamente tu suscripción",
     "update_card": "Actualizar la tarjeta",
     "succesfully_updated_card": "¡Tus datos se han actualizado correctamente! El próximo pago se realizará el día 21 del mes con la información de pago actualizada.",
-    "failed_to_update_card": "No se pudieron actualizar los detalles de la tarjeta"
+    "failed_to_update_card": "No se pudieron actualizar los detalles de la tarjeta",
+    "scheduled_card_expires_before_charge": "Esta tarjeta vence demasiado pronto después del día del cobro ({{date}}). Usa una tarjeta vigente al menos 2 semanas más.",
+    "scheduled_charge_on": "Se te cobrará el {{date}}.",
+    "scheduled_card_saved": "Tarjeta guardada. Se te cobrará el {{date}} y el acceso se abrirá ese día.",
+    "scheduled_cancel": "Cancelar inscripción",
+    "scheduled_cancel_text": "¿Seguro que quieres cancelar tu inscripción? No se te cobrará nada.",
+    "scheduled_cancel_confirm": "Sí, cancelar la inscripción",
+    "scheduled_cancelled": "Esta inscripción está cerrada. No se te cobrará nada.",
+    "scheduled_cancel_failed": "No se pudo cancelar la inscripción"
   },
   "cancellation": {
     "cancellation_success": "Cancelado con éxito",

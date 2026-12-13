@@ -12,3 +12,9 @@ export const redeemCoupon = (code) => {
     .then((response) => response)
     .catch(handleAxiosError);
 };
+
+// Charge days are Jerusalem calendar days: a YYYY-MM-DD day or a timestamp -> DD-MM-YYYY.
+export const formatChargeDay = (day) =>
+  new Date(day.length === 10 ? `${day}T12:00:00Z` : day)
+    .toLocaleDateString("en-GB", { timeZone: "Asia/Jerusalem" })
+    .replace(/\//g, "-");
