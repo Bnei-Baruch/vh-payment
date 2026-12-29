@@ -487,6 +487,8 @@ export default function UserDetails() {
                       </FormLabel>
                       <Select
                         value={requestData.period}
+                        // Glassix chat widget sits at z-index 2147482998; keep the list above it
+                        MenuProps={{ style: { zIndex: 2147483001 } }}
                         variant="outlined"
                         required
                         onChange={(event) => {
